@@ -1,0 +1,10 @@
+# build outputs
+android/build/
+dist/
+dist-win/
+obj/
+bin/
+*.user
+
+# local tool caches
+__pycache__/
