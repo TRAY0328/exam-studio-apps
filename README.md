@@ -1,73 +1,80 @@
 # EXAM STUDIO — Android APK · Windows EXE
 
-`https://exam-prep-studio.ai-trak-tray.workers.dev` 를 그대로 감싼 네이티브 앱 셸 두 가지입니다.
-웹 앱이 업데이트되면 앱도 자동으로 최신 내용을 보여 줍니다(별도 스토어 업데이트 불필요).
+Two thin native shells around the **EXAM STUDIO** web app
+(`https://exam-prep-studio.ai-trak-tray.workers.dev`). The apps load the live site, so a web update shows up in
+the apps immediately — no store update needed.
 
-| 앱 | 파일 | 패키지 / 실행 |
+| App | File | Package / runtime |
 | --- | --- | --- |
 | Android | `EXAM_STUDIO.apk` | `dev.tray.examstudio` · minSdk 24 / targetSdk 34 |
-| Windows | `EXAM_STUDIO.exe` | 단일 실행 파일, 설치 없이 더블클릭 (Win 10/11 x64) |
+| Windows | `EXAM_STUDIO.exe` | single executable, double-click, no install (Win 10/11 x64) |
 
-가장 최근 빌드(다운로드):
+Latest builds:
 
 - APK → https://github.com/TRAY0328/exam-studio-apps/releases/latest/download/EXAM_STUDIO.apk
 - EXE → https://github.com/TRAY0328/exam-studio-apps/releases/latest/download/EXAM_STUDIO.exe
 
-## Android 쪽 구성
+## Android build
 
-Gradle·AndroidX 없이 **Android SDK 만으로 빌드**합니다(APK 약 45KB).
+Built with the **Android SDK alone** — no Gradle, no AndroidX (APK ≈ 45 KB).
 
 ```
 android/
-  AndroidManifest.xml                  패키지·권한·테마
-  java/dev/tray/examstudio/MainActivity.java   WebView 셸 (전체화면 영상, 다운로드, 뒤로가기)
-  res/values/                          색·테마·앱 이름
-  build_apk.sh                         aapt2 → javac → d8 → zipalign → apksigner
+  AndroidManifest.xml                           package, permissions, theme
+  java/dev/tray/examstudio/MainActivity.java    WebView shell (fullscreen video, downloads, back)
+  res/values/                                   colors, theme, app name
+  build_apk.sh                                  aapt2 → javac → d8 → zipalign → apksigner
 ```
 
-아이콘은 `tools/gen_icons.py` 로 빌드 직전에 생성합니다(`res/mipmap-*`).
+Icons are generated right before the build by `tools/gen_icons.py` (`res/mipmap-*`).
 
-지원 기능: 인터넷, 사운드(사용자 제스처 없이 재생), 웹 전체화면 영상, 안드로이드 뒤로가기(웹 히스토리),
-같은 사이트는 앱 안에서 / 외부 링크는 기본 브라우저로, 파일 다운로드는 다운로드 폴더로,
-오프라인일 때 자체 재시도 화면, 앱을 닫을 때 "한 번 더 누르면 종료".
+Behaviour: internet, sound without a user gesture, fullscreen web video, Android back mapped to web history,
+same-site links stay in the app while external links open in the browser, downloads go to the Download folder,
+a self-retry screen when offline, and "press once more to exit" when closing.
 
-로컬 빌드:
+Local build:
 
 ```bash
 export ANDROID_SDK_ROOT=~/Android/Sdk        # android-34 + build-tools 34.0.0
 bash android/build_apk.sh                    # → android/build/EXAM_STUDIO.apk
 ```
 
-## Windows 쪽 구성
+## Windows build
 
-.NET 8 WinForms + **Edge WebView2** (Windows 10/11 기본 탑재) 단일 파일 앱.
+.NET 8 WinForms + **Edge WebView2** (preinstalled on Windows 10/11), single-file, self-contained.
 
 ```
 windows/
   ExamStudio.csproj   net8.0-windows, self-contained, single file, win-x64
-  Program.cs          창 하나 + WebView2, 전체화면 영상, 새 창/외부 링크, 다운로드 저장 대화상자
-  build_exe.ps1       dotnet publish 래퍼
+  Program.cs          one window + WebView2, fullscreen video, new windows/external links, save dialog
+  build_exe.ps1       dotnet publish wrapper
 ```
 
-`windows/app.ico` 도 `tools/gen_icons.py` 가 만듭니다.
+`windows/app.ico` is produced by the same `tools/gen_icons.py`.
 
-로컬 빌드 (Windows 또는 .NET 8 SDK가 있는 곳):
+Local build (Windows or any machine with the .NET 8 SDK):
 
 ```powershell
 cd windows
 dotnet publish ExamStudio.csproj -c Release -o ..\dist   # → dist\EXAM_STUDIO.exe
 ```
 
-단축키: `F5`/`Ctrl+R` 새로고침, `F11` 전체화면, `Alt+←`(또는 마우스 뒤로 버튼) 뒤로.
+Shortcuts: `F5`/`Ctrl+R` reload, `F11` fullscreen, `Alt+←` (or the mouse back button) back.
 
-## 서명 키에 대해
+## About the signing key
 
-`exam-studio-release.jks` (저장소 루트) 는 이 앱 전용 **자체 서명 키**입니다
-(alias `examstudio`, 비밀번호 `examstudio2026`). 스토어 배포용이 아니라
-"같은 키로 다시 빌드한 APK가 기존 설치 위에 덮어 설치되게" 하려고 저장소에 함께 둡니다.
-나중에 Play 스토어에 올릴 계획이 생기면 이 키는 쓰지 말고 새 키로 다시 서명하세요.
+`exam-studio-release.jks` (repository root) is a **self-signed key used only by this app**
+(alias `examstudio`). It is committed on purpose so a rebuilt APK installs over the previous one instead of
+failing with a signature mismatch; it is not a store key. If this app ever goes to Google Play, sign it with a new
+key instead. Reading the key needs its password, which is documented in the Android build script's default and in
+the Korean README — anyone who can read this repository can therefore sign a build that installs over the app, so
+treat installs that do not come from this repository's releases with care.
 
-## 아이콘
+## Icons
 
-`tools/gen_icons.py` 하나로 안드로이드 런처(레거시 + 어댑티브), Windows `.ico`,
-문서용 512/1024 PNG를 모두 만듭니다. (Pillow 필요) — CI에서 빌드 전에 자동 실행됩니다.
+One script, `tools/gen_icons.py`, produces the Android launcher icons (legacy + adaptive), the Windows `.ico` and
+512/1024 PNGs for docs (needs Pillow). CI runs it before the build.
+
+## License
+
+MIT — Copyright (c) 2026 TRAY. See [`LICENSE`](LICENSE).
